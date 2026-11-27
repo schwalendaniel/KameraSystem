@@ -1,7 +1,4 @@
-<<<<<<< HEAD
-=======
 using SurveillanceBackend;
->>>>>>> c0cf6ffaac8778654cc91306d40c2c334c11e845
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,21 +20,12 @@ app.UseHttpsRedirection();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-<<<<<<< HEAD
-var captureDirectory = Path.Combine(
-    app.Environment.ContentRootPath,
-    "captures");
-
-Directory.CreateDirectory(captureDirectory);
-
 app.MapPost("/api/captures", async (
     HttpRequest request,
+    CaptureStorage storage,
     MotionEmailBatchService batchService,
     ILogger<Program> logger,
     CancellationToken cancellationToken) =>
-=======
-app.MapPost("/api/captures", async (HttpRequest request, CancellationToken cancellationToken) =>
->>>>>>> c0cf6ffaac8778654cc91306d40c2c334c11e845
 {
     if (!request.HasFormContentType)
     {
@@ -62,7 +50,6 @@ app.MapPost("/api/captures", async (HttpRequest request, CancellationToken cance
             "Es werden nur JPEG-Bilder unterstützt.");
     }
 
-<<<<<<< HEAD
     // Get camera information
     var cameraName = form["cameraName"].ToString();
     var cameraId = form["cameraId"].ToString();
@@ -73,15 +60,13 @@ app.MapPost("/api/captures", async (HttpRequest request, CancellationToken cance
     if (string.IsNullOrWhiteSpace(cameraId))
         cameraId = "1";
 
-    // Save camera image
+    await using var imageStream = image.OpenReadStream();
+    var fileName = await storage.SaveAsync(imageStream, cancellationToken);
+    var filePath = Path.Combine(
+        app.Environment.ContentRootPath,
+        "captures",
+        fileName);
     var timestamp = DateTime.Now;
-    var fileName = $"motion-{timestamp:yyyyMMdd-HHmmss-fff}.jpg";
-    var filePath = Path.Combine(captureDirectory, fileName);
-
-    await using (var output = File.Create(filePath))
-    {
-        await image.CopyToAsync(output, cancellationToken);
-    }
 
     logger.LogInformation(
         "Kamerabild gespeichert: {FileName}", fileName);
@@ -102,13 +87,6 @@ app.MapPost("/api/captures", async (HttpRequest request, CancellationToken cance
         fileName,
         emailQueued = true
     });
-=======
-    var storage = app.Services.GetRequiredService<CaptureStorage>();
-    await using var imageStream = image.OpenReadStream();
-    var fileName = await storage.SaveAsync(imageStream, cancellationToken);
-
-    return Results.Ok(new { fileName });
->>>>>>> c0cf6ffaac8778654cc91306d40c2c334c11e845
 });
 
 app.Run();
