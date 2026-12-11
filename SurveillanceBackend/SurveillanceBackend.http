@@ -1,6 +1,26 @@
 @SurveillanceBackend_HostAddress = http://localhost:5188
 
-GET {{SurveillanceBackend_HostAddress}}/weatherforecast/
-Accept: application/json
+GET {{SurveillanceBackend_HostAddress}}/
+Accept: text/html
+
+###
+
+POST {{SurveillanceBackend_HostAddress}}/api/captures
+Content-Type: multipart/form-data; boundary=capture-boundary
+
+--capture-boundary
+Content-Disposition: form-data; name="cameraName"
+
+Kamera 1
+--capture-boundary
+Content-Disposition: form-data; name="cameraId"
+
+1
+--capture-boundary
+Content-Disposition: form-data; name="image"; filename="motion.jpg"
+Content-Type: image/jpeg
+
+< ./sample.jpg
+--capture-boundary--
 
 ###
