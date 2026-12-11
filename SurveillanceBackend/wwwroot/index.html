@@ -32,14 +32,17 @@
     <p id="status" role="status">Klicke auf „Kamera starten“, um den Kamerazugriff anzufordern.</p>
     <video id="preview" autoplay muted playsinline></video>
     <canvas id="analysis" hidden></canvas>
+    <canvas id="capture" hidden></canvas>
   </main>
   <script>
     const cameraSelect = document.querySelector("#camera");
     const startButton = document.querySelector("#start");
     const status = document.querySelector("#status");
     const video = document.querySelector("#preview");
-    const canvas = document.querySelector("#analysis");
-    const context = canvas.getContext("2d", { willReadFrequently: true });
+    const analysisCanvas = document.querySelector("#analysis");
+    const analysisContext = analysisCanvas.getContext("2d", { willReadFrequently: true });
+    const captureCanvas = document.querySelector("#capture");
+    const captureContext = captureCanvas.getContext("2d");
     let stream;
     let previousFrame;
     let lastCapture = 0;
@@ -75,9 +78,15 @@
 
       setStatus("Bitte bestätige den Kamerazugriff im Browser.");
       const selectedDeviceId = cameraSelect.value;
+      const preferredVideoConstraints = {
+        width: { ideal: 3840 },
+        height: { ideal: 2160 }
+      };
       try {
         stream = await navigator.mediaDevices.getUserMedia({
-          video: selectedDeviceId ? { deviceId: { exact: selectedDeviceId } } : true,
+          video: selectedDeviceId
+            ? { ...preferredVideoConstraints, deviceId: { exact: selectedDeviceId } }
+            : preferredVideoConstraints,
           audio: false
         });
       } catch (error) {
@@ -98,7 +107,13 @@
     }
 
     async function captureFrame() {
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", .88));
+      const width = video.videoWidth;
+      const height = video.videoHeight;
+      if (!width || !height) return;
+      captureCanvas.width = width;
+      captureCanvas.height = height;
+      captureContext.drawImage(video, 0, 0, width, height);
+      const blob = await new Promise(resolve => captureCanvas.toBlob(resolve, "image/jpeg", 0.9));
       if (!blob) return;
       const form = new FormData();
       form.append("image", blob, "motion.jpg");
@@ -111,10 +126,10 @@
       const width = 320;
       const height = Math.round(width * video.videoHeight / video.videoWidth);
       if (!height) return;
-      canvas.width = width;
-      canvas.height = height;
-      context.drawImage(video, 0, 0, width, height);
-      const current = context.getImageData(0, 0, width, height);
+      analysisCanvas.width = width;
+      analysisCanvas.height = height;
+      analysisContext.drawImage(video, 0, 0, width, height);
+      const current = analysisContext.getImageData(0, 0, width, height);
       if (!previousFrame) {
         previousFrame = current;
         return;

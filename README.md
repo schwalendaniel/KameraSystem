@@ -2,9 +2,13 @@
 
 Die Anwendung ist eine lokale ASP.NET-Core-Webanwendung. Im Browser kann eine
 verfügbare Kamera ausgewählt und deren Livebild angezeigt werden. Die
-Bewegungserkennung vergleicht aufeinanderfolgende Videobilder. Bei Bewegung
-wird höchstens alle zwei Sekunden ein JPEG-Bild an das Backend übertragen und
-im Ordner `SurveillanceBackend/captures` gespeichert.
+Bewegungserkennung vergleicht aufeinanderfolgende Videobilder auf einem
+320-px-Analyse-Canvas (`#analysis`). Bei Bewegung wird höchstens alle zwei
+Sekunden ein JPEG-Bild in voller nativer Kameraauflösung über ein separates
+Capture-Canvas (`#capture`) an das Backend übertragen (der Browser fordert
+bevorzugt bis zu 3840×2160 px an und fällt bei Bedarf automatisch auf die
+Standardauflösung zurück) und im Ordner `SurveillanceBackend/captures`
+gespeichert.
 
 Ein Hintergrunddienst überwacht diesen Ordner. Aufnahmen werden nach 72
 Stunden gelöscht. Zusätzlich werden immer die ältesten Aufnahmen entfernt,
@@ -23,3 +27,31 @@ aufgerufen werden. Beim ersten Start muss der Browser den Kamerazugriff
 erlauben. Klicke anschließend auf **Kamera starten**. Falls vorher einmal
 „Blockieren“ ausgewählt wurde, muss die Berechtigung über das Kamera- oder
 Schlosssymbol links neben der URL wieder auf „Zulassen“ gesetzt werden.
+
+## Tests
+
+```bash
+dotnet test
+```
+
+## Dauerbetrieb mit systemd
+
+Für den Produktivbetrieb unter Linux liegt unter `deploy/surveillance-backend.service`
+eine passende `systemd`-Unit-Vorlage (mit automatischem Neustart über
+`Restart=always`, `RestartSec=5` und `ASPNETCORE_ENVIRONMENT=Production`).
+
+Vor dem Start Pfade und Benutzer in der Unit-Datei an die eigene Umgebung
+anpassen und die SMTP-Zugangsdaten in der konfigurierten `EnvironmentFile`
+(z. B. `/etc/surveillance/surveillance-backend.env`) hinterlegen:
+
+```ini
+CAMERA_SMTP_PASSWORD=<gmail-app-passwort>
+```
+
+Anschließend Unit installieren und aktivieren:
+
+```bash
+sudo cp deploy/surveillance-backend.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now surveillance-backend.service
+```

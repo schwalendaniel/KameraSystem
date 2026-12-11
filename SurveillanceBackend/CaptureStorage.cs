@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+
 namespace SurveillanceBackend;
 
 public sealed class CaptureStorage
@@ -7,14 +9,30 @@ public sealed class CaptureStorage
 
     private readonly string _captureDirectory;
     private readonly ILogger<CaptureStorage> _logger;
+    private readonly TimeSpan _retentionPeriod;
+    private readonly long _maximumStorageBytes;
     private readonly SemaphoreSlim _operationLock = new(1, 1);
 
+    [ActivatorUtilitiesConstructor]
     public CaptureStorage(
         IHostEnvironment environment,
         ILogger<CaptureStorage> logger)
+        : this(
+            Path.Combine(environment.ContentRootPath, "captures"),
+            logger)
     {
-        _captureDirectory = Path.Combine(environment.ContentRootPath, "captures");
+    }
+
+    public CaptureStorage(
+        string captureDirectory,
+        ILogger<CaptureStorage> logger,
+        TimeSpan? retentionPeriod = null,
+        long? maximumStorageBytes = null)
+    {
+        _captureDirectory = captureDirectory;
         _logger = logger;
+        _retentionPeriod = retentionPeriod ?? RetentionPeriod;
+        _maximumStorageBytes = maximumStorageBytes ?? MaximumStorageBytes;
         Directory.CreateDirectory(_captureDirectory);
     }
 
@@ -62,7 +80,7 @@ public sealed class CaptureStorage
         try
         {
             var captures = GetCaptures();
-            var expiration = DateTime.UtcNow - RetentionPeriod;
+            var expiration = DateTime.UtcNow - _retentionPeriod;
 
             foreach (var capture in captures.Where(capture => capture.LastWriteTimeUtc < expiration))
             {
@@ -73,14 +91,15 @@ public sealed class CaptureStorage
             var totalBytes = captures.Sum(capture => capture.Length);
             foreach (var capture in captures.OrderBy(capture => capture.LastWriteTimeUtc))
             {
-                if (totalBytes <= MaximumStorageBytes)
+                if (totalBytes <= _maximumStorageBytes)
                 {
                     break;
                 }
 
+                var captureLength = capture.Length;
                 if (DeleteCapture(capture, logger))
                 {
-                    totalBytes -= capture.Length;
+                    totalBytes -= captureLength;
                 }
             }
         }

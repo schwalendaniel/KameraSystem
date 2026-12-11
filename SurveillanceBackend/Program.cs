@@ -90,3 +90,5 @@ app.MapPost("/api/captures", async (
 });
 
 app.Run();
+
+public partial class Program { }

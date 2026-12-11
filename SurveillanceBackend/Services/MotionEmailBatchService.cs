@@ -8,15 +8,19 @@ public class MotionEmailBatchService : BackgroundService
     private readonly object _lock = new();
     private readonly SemaphoreSlim _signal = new(0);
 
-    private static readonly TimeSpan Cooldown =
+    private static readonly TimeSpan DefaultCooldown =
         TimeSpan.FromSeconds(30);
+
+    private readonly TimeSpan _cooldown;
 
     public MotionEmailBatchService(
         CameraAlertService alertService,
-        ILogger<MotionEmailBatchService> logger)
+        ILogger<MotionEmailBatchService> logger,
+        TimeSpan? cooldown = null)
     {
         _alertService = alertService;
         _logger = logger;
+        _cooldown = cooldown ?? DefaultCooldown;
     }
 
     // Add image to the current batch
@@ -46,8 +50,8 @@ public class MotionEmailBatchService : BackgroundService
                 // Wait for the first image
                 await _signal.WaitAsync(stoppingToken);
 
-                // Collect images for 30 seconds
-                await Task.Delay(Cooldown, stoppingToken);
+                // Collect images for cooldown period
+                await Task.Delay(_cooldown, stoppingToken);
 
                 List<MotionCapture> batch;
 

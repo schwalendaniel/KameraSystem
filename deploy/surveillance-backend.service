@@ -1,0 +1,26 @@
+[Unit]
+Description=Kameraüberwachung SurveillanceBackend (ASP.NET Core 8.0)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=surveillance
+Group=surveillance
+WorkingDirectory=/opt/surveillance/app
+ExecStart=/usr/bin/dotnet /opt/surveillance/app/SurveillanceBackend.dll
+Restart=always
+RestartSec=5
+KillSignal=SIGINT
+SyslogIdentifier=surveillance-backend
+
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://127.0.0.1:5000
+
+# Datei mit SMTP-Zugangsdaten (z. B. chmod 600 /etc/surveillance/surveillance-backend.env):
+# CAMERA_SMTP_PASSWORD=<gmail-app-passwort>
+# CAMERA_OUTLOOK_ACCESS_TOKEN=<outlook-oauth2-token>
+EnvironmentFile=/etc/surveillance/surveillance-backend.env
+
+[Install]
+WantedBy=multi-user.target
