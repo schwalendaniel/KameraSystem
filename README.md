@@ -28,6 +28,26 @@ erlauben. Klicke anschließend auf **Kamera starten**. Falls vorher einmal
 „Blockieren“ ausgewählt wurde, muss die Berechtigung über das Kamera- oder
 Schlosssymbol links neben der URL wieder auf „Zulassen“ gesetzt werden.
 
+## E-Mail-Passwort ohne Code und ohne Umgebungsvariablen
+
+Das Gmail-App-Passwort wird **nicht** im Quellcode gespeichert und muss auch
+nicht als Umgebungsvariable gesetzt werden. Es gibt zwei saubere Wege:
+
+1. **Lokal in der Entwicklung (`dotnet user-secrets`):**
+   ```bash
+   dotnet user-secrets set "Email:SmtpPassword" "<gmail-app-passwort>" --project SurveillanceBackend
+   ```
+   Das Geheimnis liegt außerhalb des Git-Repositories im lokalen User-Secrets-Speicher.
+
+2. **Über eine lokale, git-ignorierte Konfigurationsdatei (`SurveillanceBackend/appsettings.Local.json`):**
+   ```json
+   {
+     "Email": {
+       "SmtpPassword": "<gmail-app-passwort>"
+     }
+   }
+   ```
+
 ## Tests
 
 ```bash

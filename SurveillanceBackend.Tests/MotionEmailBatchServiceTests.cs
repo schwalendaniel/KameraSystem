@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
 namespace SurveillanceBackend.Tests;
@@ -67,6 +68,21 @@ public sealed class MotionEmailBatchServiceTests : IDisposable
         {
             await batchService.StopAsync(CancellationToken.None);
         }
+    }
+
+    [Fact]
+    public void CameraAlertService_ResolvesSmtpPasswordFromConfigurationWithoutEnvironmentVariable()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Email:SmtpPassword"] = "app-pass-from-user-secrets"
+            })
+            .Build();
+
+        var alertService = new CameraAlertService(configuration);
+
+        Assert.Equal("app-pass-from-user-secrets", alertService.ResolveSmtpPassword());
     }
 
     private sealed class RecordingLogger<T> : ILogger<T>

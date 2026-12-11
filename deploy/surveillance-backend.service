@@ -17,10 +17,11 @@ SyslogIdentifier=surveillance-backend
 Environment=ASPNETCORE_ENVIRONMENT=Production
 Environment=ASPNETCORE_URLS=http://127.0.0.1:5000
 
-# Datei mit SMTP-Zugangsdaten (z. B. chmod 600 /etc/surveillance/surveillance-backend.env):
+# Optional: Datei mit SMTP-Zugangsdaten (z. B. chmod 600 /etc/surveillance/surveillance-backend.env)
+# Alternativ kann auch eine geschützte appsettings.Local.json im WorkingDirectory genutzt werden.
+# Email__SmtpPassword=<gmail-app-passwort>
 # CAMERA_SMTP_PASSWORD=<gmail-app-passwort>
-# CAMERA_OUTLOOK_ACCESS_TOKEN=<outlook-oauth2-token>
-EnvironmentFile=/etc/surveillance/surveillance-backend.env
+EnvironmentFile=-/etc/surveillance/surveillance-backend.env
 
 [Install]
 WantedBy=multi-user.target

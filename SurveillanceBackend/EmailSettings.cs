@@ -6,10 +6,10 @@ public static class EmailSettings
 
     // Sender and recipient
     public static string SenderEmail =
-        "marek.morsch@gmail.com";
+        "daniel.schwalen13@gmail.com";
 
     public static string RecipientEmail =
-        "marek.morsch@gmail.com";
+        "daniel.schwalen13@gmail.com";
 
     // SMTP server
     public static string SmtpHost => Provider switch

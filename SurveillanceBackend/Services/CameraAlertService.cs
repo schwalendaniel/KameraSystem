@@ -4,27 +4,63 @@ using System.Text;
 using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
+using Microsoft.Extensions.Configuration;
 using MimeKit;
 using MimeKit.Utils;
 
 public class CameraAlertService
 {
+    private readonly IConfiguration? _configuration;
     private readonly string _smtpHost;
     private readonly int _smtpPort;
     private readonly string _senderEmail;
     private readonly string _recipientEmail;
     private readonly string _provider;
 
-    public CameraAlertService()
+    public CameraAlertService(IConfiguration? configuration = null)
     {
-        _provider = EmailSettings.Provider;
-        _smtpHost = EmailSettings.SmtpHost;
+        _configuration = configuration;
+        _provider = GetConfiguredValue("Email:Provider") ?? EmailSettings.Provider;
+        _smtpHost = _provider switch
+        {
+            "Gmail" => "smtp.gmail.com",
+            "Outlook" => "smtp-mail.outlook.com",
+            _ => throw new Exception("Unbekannter E-Mail-Anbieter")
+        };
         _smtpPort = EmailSettings.SmtpPort;
-        _senderEmail = EmailSettings.SenderEmail;
-        _recipientEmail = EmailSettings.RecipientEmail;
+        _senderEmail = GetConfiguredValue("Email:SenderEmail") ?? EmailSettings.SenderEmail;
+        _recipientEmail = GetConfiguredValue("Email:RecipientEmail") ?? EmailSettings.RecipientEmail;
 
         _ = MailboxAddress.Parse(_senderEmail);
         _ = MailboxAddress.Parse(_recipientEmail);
+    }
+
+    internal string ResolveSmtpPassword()
+    {
+        string? password =
+            GetConfiguredValue("Email:SmtpPassword")
+            ?? Environment.GetEnvironmentVariable("CAMERA_SMTP_PASSWORD");
+
+        return string.IsNullOrWhiteSpace(password)
+            ? throw new InvalidOperationException("Gmail-App-Passwort fehlt.")
+            : password;
+    }
+
+    internal string ResolveOutlookAccessToken()
+    {
+        string? accessToken =
+            GetConfiguredValue("Email:OutlookAccessToken")
+            ?? Environment.GetEnvironmentVariable("CAMERA_OUTLOOK_ACCESS_TOKEN");
+
+        return string.IsNullOrWhiteSpace(accessToken)
+            ? throw new InvalidOperationException("Outlook-OAuth2-Token fehlt.")
+            : accessToken;
+    }
+
+    private string? GetConfiguredValue(string key)
+    {
+        string? value = _configuration?[key];
+        return string.IsNullOrWhiteSpace(value) ? null : value;
     }
 
     public async Task SendMotionBatchAsync(
@@ -139,11 +175,7 @@ public class CameraAlertService
         {
             case "Gmail":
             {
-                string password =
-                    Environment.GetEnvironmentVariable(
-                        "CAMERA_SMTP_PASSWORD")
-                    ?? throw new InvalidOperationException(
-                        "Gmail-App-Passwort fehlt.");
+                string password = ResolveSmtpPassword();
 
                 await client.AuthenticateAsync(
                     _senderEmail,
@@ -155,11 +187,7 @@ public class CameraAlertService
 
             case "Outlook":
             {
-                string accessToken =
-                    Environment.GetEnvironmentVariable(
-                        "CAMERA_OUTLOOK_ACCESS_TOKEN")
-                    ?? throw new InvalidOperationException(
-                        "Outlook-OAuth2-Token fehlt.");
+                string accessToken = ResolveOutlookAccessToken();
 
                 var oauth2 = new SaslMechanismOAuth2(
                     _senderEmail,
